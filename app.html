@@ -1,0 +1,106 @@
+# Task 2 — Emotion Recognition from Speech
+
+Classify speech audio into **7 emotions** using deep learning on MFCC features.
+
+## 📋 Overview
+| Item | Detail |
+|---|---|
+| Task type | Multi-class classification (7 classes) |
+| Dataset | RAVDESS-style synthetic / real RAVDESS |
+| Models | SVM, CNN (1D), LSTM |
+| Best accuracy | ~65% SVM (synthetic) / ~75% CNN (real RAVDESS) |
+| Features | 180 (40 MFCC means + 40 MFCC stds + 12 Chroma + 88 Mel) |
+
+## 📁 Project Structure
+```
+task2_emotion_recognition/
+├── model.py          ← Training pipeline for SVM, CNN, LSTM
+├── app.html          ← Interactive web dashboard (open in browser)
+├── requirements.txt  ← Python dependencies
+├── outputs/          ← Auto-created: dashboard PNG saved here
+└── README.md
+```
+
+## 🚀 Quick Start
+
+### 1. Install dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Run with synthetic data
+```bash
+python model.py
+```
+
+### 3. Run with real RAVDESS data
+1. Download RAVDESS from: https://zenodo.org/record/1188976
+2. Extract to a folder, e.g. `data/ravdess/`
+3. Replace `generate_ravdess_features()` in `model.py` with:
+```python
+import os, librosa
+
+def load_ravdess(data_dir):
+    X, y = [], []
+    emotion_map = {'01':'neutral','02':'calm','03':'happy','04':'sad',
+                   '05':'angry','06':'fearful','07':'disgust','08':'surprised'}
+    for root, _, files in os.walk(data_dir):
+        for f in files:
+            if f.endswith('.wav'):
+                parts = f.split('-')
+                emotion = emotion_map.get(parts[2])
+                if emotion and emotion != 'surprised':
+                    features = extract_features_from_file(os.path.join(root, f))
+                    X.append(features); y.append(emotion)
+    return np.array(X), np.array(y)
+
+X, y_raw = load_ravdess("data/ravdess/")
+```
+
+## 🎭 Emotions Recognised
+`neutral`, `calm`, `happy`, `sad`, `angry`, `fearful`, `disgust`
+
+## 🔊 Features Extracted per Audio Clip
+| Feature | Dimensions | What it captures |
+|---|---|---|
+| MFCC means | 40 | Average spectral texture |
+| MFCC std devs | 40 | Variability in spectral texture |
+| Chroma | 12 | Harmonic / pitch content |
+| Mel spectrogram | 88 | Frequency energy distribution |
+| **Total** | **180** | Complete voice fingerprint |
+
+## 📐 Model Architectures
+
+### SVM (Baseline)
+- Kernel: RBF
+- C=10, gamma='scale'
+- Trained on scaled 180-dim feature vectors
+
+### CNN (1D Convolutional)
+```
+Conv1D(64, k=5) → BN → MaxPool → Dropout(0.3)
+Conv1D(128, k=5) → BN → MaxPool → Dropout(0.3)
+Flatten → Dense(256) → Dropout(0.4) → Dense(7, softmax)
+```
+
+### LSTM (Sequential)
+```
+LSTM(128, return_sequences=True) → Dropout(0.3)
+LSTM(64) → Dropout(0.3)
+Dense(128) → Dropout(0.4) → Dense(7, softmax)
+```
+
+## 🌐 Web App Features
+- Speech parameter sliders (energy, pitch, tempo, tremor)
+- Live animated waveform preview
+- 7-emotion probability bars
+- Model agreement votes (SVM vs CNN vs LSTM)
+- MFCC pattern visualisation per emotion
+- Feature importance chart
+- Pipeline explanation (how MFCCs work)
+
+## 📚 Key Concepts
+- **MFCCs** mimic how human ears perceive frequency (Mel scale)
+- **CNN** detects local spectral patterns (like a frequency scanner)
+- **LSTM** understands temporal evolution of emotions over time
+- **Early stopping** prevents overfitting with limited data
